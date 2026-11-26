@@ -1,0 +1,7 @@
+import {Component,computed,inject,input,signal} from '@angular/core';
+import {Router} from '@angular/router';
+import {AlertBanner} from '../shared/ui';
+import {ProjectSummaryService} from './phase-c.services';
+import {ProjectContextService} from './project-context.service';
+@Component({selector:'app-project-alerts',standalone:true,imports:[AlertBanner],template:`<div class="template-stack">@for(a of visible();track a.id){<app-alert-banner [title]="a.title" [level]="a.level" assignee="Gerente de servicio" since="2026-11-05" actionLabel="Revisar" (resolve)="open(a.requirement)" (snooze)="snoozed.update(add(a.id))" (attended)="service.dismiss(a.id)"/>}@if(alerts().length>2){<button class="subtle-button" (click)="all.set(!all())">{{all()?'Mostrar menos':'Ver todas ('+alerts().length+')'}}</button>}</div>`})
+export class ProjectAlerts {service=inject(ProjectSummaryService);context=inject(ProjectContextService);router=inject(Router);requirement=input<string>();contractOnly=input(false);all=signal(false);snoozed=signal<string[]>([]);alerts=computed(()=>this.service.alerts().filter(a=>!this.snoozed().includes(a.id)&&(!this.requirement()||a.requirement===this.requirement())&&(!this.contractOnly()||a.id==='balance')));visible=computed(()=>this.all()?this.alerts():this.alerts().slice(0,2));add(id:string){return (values:string[])=>[...values,id]}open(id?:string){void this.router.navigate(['/projects',this.context.project()?.id,...(id?['requirements',id]:['contract'])]);}}

@@ -1,0 +1,5 @@
+import {Injectable,inject} from '@angular/core';
+import {gsap} from 'gsap';
+import {AnimationService,MOTION} from '../../core/animation.service';
+/** Shared list feedback uses the same entrance/exit vocabulary and skips motion when requested. */
+@Injectable({providedIn:'root'}) export class ListFeedback{motion=inject(AnimationService);highlight(element:HTMLElement|null){if(!element||this.motion.reduced())return;this.motion.enter(element);gsap.fromTo(element,{backgroundColor:'var(--accent-soft)'},{backgroundColor:'transparent',duration:MOTION.slow*2,ease:MOTION.enter,clearProps:'backgroundColor'});}collapse(element:HTMLElement|null){return new Promise<void>(done=>{if(!element||this.motion.reduced()){done();return;}gsap.to(element,{height:0,minHeight:0,opacity:0,paddingTop:0,paddingBottom:0,overflow:'hidden',duration:MOTION.base*.7,ease:MOTION.exit,onComplete:done});});}scroll(element:HTMLElement|null){if(!element)return;if(this.motion.reduced())element.scrollTop=element.scrollHeight;else gsap.to(element,{scrollTop:element.scrollHeight,duration:MOTION.base,ease:MOTION.move});}}

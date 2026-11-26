@@ -1,0 +1,21 @@
+import {Component,computed,inject,input} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {ProjectContextService,Section} from './project-context.service';
+import {PageHeader,EmptyState} from '../shared/page-header';
+import {Card,KpiCard} from '../shared/components';
+import {ListTemplate,DetailTemplate,DashboardTemplate,WizardTemplate,SettingsTemplate} from '../shared/templates/screen-templates';
+export type ScreenTemplate='list'|'detail'|'dashboard'|'closing'|'settings';
+@Component({selector:'app-project-section',standalone:true,imports:[RouterLink,PageHeader,EmptyState,Card,KpiCard,ListTemplate,DetailTemplate,DashboardTemplate,WizardTemplate,SettingsTemplate],template:`
+<app-page-header [title]="title()" [subtitle]="context.modalityLabel()+' · '+context.client()?.name" [status]="section()==='summary'?context.project()?.status:undefined" [breadcrumb]="breadcrumbs()"/>
+@if(!context.canSee()(section())){<app-empty-state title="Acceso restringido" description="Tu rol actual no tiene acceso a esta sección."><a class="subtle-button" [routerLink]="base()+'/summary'">Volver al resumen</a></app-empty-state>}
+@else {@switch(kind()){
+ @case('dashboard'){<app-dashboard-template><app-card kpis title="Avance del proyecto" icon="chart-bar"><app-kpi-card [value]="''+context.project()?.progress" unit="%" label="Avance de ejemplo" change="0%"/></app-card><app-card class="span-8" title="ERP Corporativo" icon="stack" detail="5 fases"><app-empty-state/><ol class="phase-list">@for(phase of context.project()?.phases;track phase.name){<li [class.current]="phase.status==='active'">{{phase.name}}<span>{{phase.status==='completed'?'Completada':phase.status==='active'?'En curso':'Pendiente'}}</span></li>}</ol></app-card><app-card class="span-4" title="Contrato vigente" icon="file-text"><p>{{context.modalityLabel()}}</p><p class="muted">Versión {{context.contract()?.version}}</p></app-card><app-card pending title="Pendientes" icon="tray"><app-empty-state/></app-card></app-dashboard-template>}
+ @case('detail'){<app-detail-template><app-card [title]="title()" icon="file-text"><app-empty-state/></app-card><app-card metadata title="Información" icon="info"><dl class="metadata"><dt>Proyecto</dt><dd>{{context.project()?.name}}</dd><dt>Cliente</dt><dd>{{context.client()?.name}}</dd><dt>Modalidad</dt><dd>{{context.modalityLabel()}}</dd><dt>Última actividad</dt><dd>Sin actividad registrada</dd></dl></app-card></app-detail-template>}
+ @case('closing'){<div class="template-stack"><app-wizard-template><app-card title="Preparar conformidad" icon="seal-check"><app-empty-state/></app-card><app-card review title="Resumen antes de confirmar" icon="clipboard-text"><app-empty-state description="La confirmación se habilitará cuando se implemente esta sección."/></app-card></app-wizard-template><app-list-template title="Conformidades e informes"><app-empty-state/></app-list-template></div>}
+ @case('settings'){<app-settings-template><app-card title="Configuración general" icon="gear"><app-empty-state/></app-card></app-settings-template>}
+ @default{<app-list-template [title]="title()"><div filters class="filter-row"><button class="filter-chip" aria-pressed="true" (click)="setFilter('')">Todos</button><label class="search-filter"><span>Buscar</span><input type="search" [value]="filter()" (input)="setFilter($any($event.target).value)" [placeholder]="'Buscar en '+title().toLowerCase()"/></label></div><app-empty-state/>@if(section()==='requirements'){<a class="subtle-button" [routerLink]="base()+'/requirements/REQ-001'">Ver requerimiento de ejemplo →</a>}<span pagination class="muted">0 registros · Sin resultados</span><div drawer></div></app-list-template>}
+}}
+`})
+export class ProjectSection {
+ context=inject(ProjectContextService);title=input.required<string>();section=input.required<Section>();kind=input<ScreenTemplate>('list');base=computed(()=>'/projects/'+this.context.project()?.id);filter=computed(()=>this.context.filters()[this.section()]??'');breadcrumbs=computed(()=>[{label:'Proyectos',url:'/projects'},{label:this.context.project()?.name??'',url:this.base()+'/summary'},...(this.kind()==='detail'&&this.section()==='requirements'?[{label:'Requerimientos',url:this.base()+'/requirements'}]:[]),{label:this.title()}]);setFilter(value:string){this.context.setFilter(this.section(),value)}
+}

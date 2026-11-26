@@ -1,0 +1,16 @@
+<app-dashboard-template><app-page-header page-header title="Resumen" [subtitle]="context.client()?.name+' · '+context.modalityLabel()">@if(permissions.create()){<button primary-action class="primary-button" (click)="wizard.set(true)">Nuevo requerimiento</button>}@else{<a primary-action class="primary-button" [routerLink]="['/projects',context.project()?.id,'contract']">Ver contrato</a>}</app-page-header>
+<div class="span-12"><app-load-state [loading]="summary.loading()" [error]="summary.error()" [empty]="!summary.phases().length" (retry)="summary.reload()"><div class="template-stack" appStagger>
+<app-project-alerts/>
+<app-card title="Fases del proyecto" icon="stack" [detail]="'Fase '+(summary.currentPhase()+1)+' de '+summary.phases().length+' · 62 % avance'"><app-phase-timeline [phases]="summary.phases()" [current]="summary.currentPhase()" [payments]="context.modality()==='precio_fijo'"/></app-card>
+<div class="c-kpis" appStagger>@for(kpi of kpis();track kpi.label){<app-card [title]="kpi.label" [icon]="kpi.icon"><app-kpi-card [appCount]="kpi.value" [appKpiTrend]="kpi.label==='Saldo disponible'?'down':'up'" [value]="''+kpi.value" [unit]="kpi.unit" [label]="kpi.label" [change]="kpi.change"/></app-card>}</div>
+<div class="project-bento" appStagger>
+<app-card class="span-4" [title]="context.modality()==='bolsa_horas'?'Balance de horas':'Avance de hitos'" icon="chart-pie">@if(context.modality()==='bolsa_horas'){<app-balance-meter [contracted]="contract.current().hours" [reserved]="contract.reserved()" [consumed]="contract.consumed()" variant="radial"/>}@else{<app-segmented-progress [value]="62"/><p>2 hitos completados · 1 en curso · 2 pendientes</p>}<h3>Avance general · 62 %</h3><app-segmented-progress [value]="summary.progress()"/></app-card>
+@if(permissions.internal()){<app-card class="span-8" title="Horas estimadas vs reales" icon="chart-line" detail="Últimas 6 semanas"><app-effort-chart/></app-card>
+<app-card class="span-4" title="Estimado vs Real" icon="timer" detail="Periodo actual"><app-hours-bar [estimated]="160" [actual]="118"/></app-card>
+}<app-card class="span-4" title="Actividad del equipo" icon="calendar-dots" detail="Últimas 16 semanas"><app-heatmap-grid/><p class="muted">Menos actividad ░ ▒ ▓ Más actividad</p></app-card>
+<app-card class="span-4" title="Requerimientos por estado" icon="chart-bar"><div class="c-bars" appChartMotion>@for(status of workflow;track status){<div class="c-bar"><span>{{status}}</span><i data-bar [style.width.%]="count(status)/requirements.items().length*100"></i><strong class="numeric">{{count(status)}}</strong></div>}</div></app-card>
+<app-card class="span-4" title="Equipo del proyecto" icon="users"><div class="template-stack">@for(user of summary.team();track user.id){<div class="ui-between"><app-user-chip [user]="user"/><button class="ui-button" [attr.aria-label]="'Ver '+user.name" [attr.aria-expanded]="member()===user.id" (click)="member.set(member()===user.id?'':user.id)">•••</button></div>@if(member()===user.id){<p>{{user.role}} · Miembro activo del proyecto</p>}}</div></app-card>
+<app-card class="span-8" title="Actividad reciente" icon="clock-counter-clockwise"><app-activity-timeline [items]="summary.activity()"/></app-card>
+</div></div></app-load-state></div></app-dashboard-template>
+@if(wizard()){<app-requirement-wizard (closed)="wizard.set(false)"/>}
+

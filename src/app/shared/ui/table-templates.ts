@@ -1,0 +1,11 @@
+import {AfterViewInit,Directive,ElementRef,EmbeddedViewRef,OnDestroy,TemplateRef,ViewContainerRef,effect,inject,input} from '@angular/core';
+/** Opt-in cell templates for the unchanged Phase B DataTable. Uses CDK's column classes and stable row IDs. */
+@Directive({selector:'app-data-table[appTableTemplates]',standalone:true})
+export class TableTemplates<T> implements AfterViewInit,OnDestroy {
+ templates=input.required<Record<string,TemplateRef<{$implicit:T}>>>({alias:'appTableTemplates'});rows=input.required<readonly T[]>({alias:'templateRows'});key=input.required<(row:T)=>string>({alias:'templateKey'});private host:ElementRef<HTMLElement>=inject(ElementRef);private container=inject(ViewContainerRef);private views=new Map<HTMLElement,EmbeddedViewRef<{$implicit:T}>>();private observer?:MutationObserver;private scheduled=false;private destroyed=false;
+ constructor(){effect(()=>{this.rows();this.templates();this.schedule();});}ngAfterViewInit(){this.observer=new MutationObserver(()=>this.schedule());this.observe();this.schedule();}private observe(){this.observer?.observe(this.host.nativeElement,{childList:true,subtree:true});}private schedule(){if(this.scheduled||this.destroyed)return;this.scheduled=true;queueMicrotask(()=>{this.scheduled=false;if(!this.destroyed)this.render();});}
+ private render(){this.observer?.disconnect();for(const [cell,view] of this.views){if(!cell.isConnected){view.destroy();this.views.delete(cell);}}const rows=new Map(this.rows().map(row=>[this.key()(row),row]));for(const node of Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-row-id]'))){const row=rows.get(node.dataset['rowId']??'');if(!row)continue;for(const [column,template] of Object.entries(this.templates())){const cell=node.querySelector<HTMLElement>('.cdk-column-'+column);if(!cell)continue;let view=this.views.get(cell);if(!view){cell.replaceChildren();view=this.container.createEmbeddedView(template,{$implicit:row});for(const root of view.rootNodes)cell.appendChild(root);this.views.set(cell,view);}else view.context.$implicit=row;view.detectChanges();}}this.observe();}
+ ngOnDestroy(){this.destroyed=true;this.observer?.disconnect();for(const view of this.views.values())view.destroy();this.views.clear();}
+}
+
+

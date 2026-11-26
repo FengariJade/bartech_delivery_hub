@@ -1,0 +1,11 @@
+import {Directive,ElementRef,DestroyRef,effect,inject,input} from '@angular/core';
+import {gsap} from 'gsap';
+import {AnimationService,MOTION} from '../../core/animation.service';
+/** Opt-in status/KPI motion. All timings derive from tokens; reduced motion skips transforms. */
+@Directive({selector:'[uiOperationalMotion]',standalone:true})
+export class OperationalMotion {value=input.required<string|number>({alias:'uiOperationalMotion'});private el=inject<ElementRef<HTMLElement>>(ElementRef);private motion=inject(AnimationService);constructor(){effect(()=>{this.value();gsap.killTweensOf(this.el.nativeElement);if(!this.motion.reduced())gsap.fromTo(this.el.nativeElement,{opacity:.35},{opacity:1,duration:MOTION.fast,ease:MOTION.enter});});inject(DestroyRef).onDestroy(()=>gsap.killTweensOf(this.el.nativeElement));}}
+@Directive({selector:'[uiSyncMotion]',standalone:true})
+export class SyncMotion {running=input(false,{alias:'uiSyncMotion'});private el=inject<ElementRef<HTMLElement>>(ElementRef);private motion=inject(AnimationService);constructor(){effect(()=>{gsap.killTweensOf(this.el.nativeElement);if(this.running()&&!this.motion.reduced())gsap.to(this.el.nativeElement,{rotation:360,duration:MOTION.slow*2,repeat:-1,ease:'none'});else gsap.set(this.el.nativeElement,{rotation:0});});inject(DestroyRef).onDestroy(()=>gsap.killTweensOf(this.el.nativeElement));}}
+/** Counter values keep their unit suffix and are never animated for reduced motion. */
+@Directive({selector:'[uiCountValue]',standalone:true})
+export class CountValue {value=input.required<string>({alias:'uiCountValue'});private el=inject<ElementRef<HTMLElement>>(ElementRef);private motion=inject(AnimationService);private state={value:0};constructor(){effect(()=>{const text=this.value(),target=parseFloat(text),suffix=text.replace(/^[\d.]+/,'');gsap.killTweensOf(this.state);if(!Number.isFinite(target))return;if(this.motion.reduced()){this.state.value=target;this.el.nativeElement.textContent=text;return;}gsap.to(this.state,{value:target,duration:MOTION.base,ease:MOTION.enter,onUpdate:()=>{this.el.nativeElement.textContent=String(Math.round(this.state.value*100)/100)+suffix;}});});inject(DestroyRef).onDestroy(()=>gsap.killTweensOf(this.state));}}

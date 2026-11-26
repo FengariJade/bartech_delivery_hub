@@ -1,0 +1,8 @@
+import {AfterViewInit,Directive,ElementRef,OnDestroy,inject,input,output} from '@angular/core';
+import {FocusTrap,FocusTrapFactory} from '@angular/cdk/a11y';
+import {Modal} from '../overlays';
+import {ConfirmService} from './confirm-dialog/confirm.service';
+/** Adds dirty guarding and focus management to the existing Modal without changing its animation. */
+@Directive({selector:'app-modal[appGuardedModal]',standalone:true})
+export class GuardedModal implements AfterViewInit,OnDestroy {dirty=input(false);closed=output<void>();private modal=inject(Modal);private confirm=inject(ConfirmService);private host:ElementRef<HTMLElement>=inject(ElementRef);private factory=inject(FocusTrapFactory);private trap?:FocusTrap;private origin=document.activeElement as HTMLElement;private original=this.modal.close.bind(this.modal);private closing=false;constructor(){this.modal.close=async()=>{if(this.closing||this.confirm.active())return;this.closing=true;if(this.dirty()&&!await this.confirm.confirm({title:'Descartar cambios',summary:'Se perderán los datos sin guardar de este asistente.',confirmLabel:'Descartar'})){this.closing=false;return;}await this.original();this.closed.emit();};}ngAfterViewInit(){this.modal.open.set(true);queueMicrotask(()=>{requestAnimationFrame(()=>{const panel=this.host.nativeElement.querySelector<HTMLElement>('[role=dialog]');if(panel){panel.setAttribute('tabindex','-1');this.trap=this.factory.create(panel);void this.trap.focusInitialElementWhenReady();}});});}async finish(){await this.original();this.closed.emit();}ngOnDestroy(){this.trap?.destroy();this.modal.close=this.original;this.origin?.focus();}}
+

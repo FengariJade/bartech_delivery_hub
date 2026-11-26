@@ -1,0 +1,5 @@
+/* Semantic tokens shared by Tailwind, SVG and all themes. */
+:root{--bg:#f3f4f8;--surface:#fff;--surface-2:#eeeef4;--border:#e9e9ef;--text:#20212a;--text-muted:#8b8c9a;--accent:#5b5bf0;--accent-soft:#eeeeff;--success:#4aa884;--warning:#eea764;--danger:#de6579}
+[data-theme=dark]{--bg:#0b0c10;--surface:#17181f;--surface-2:#252630;--border:#2a2b35;--text:#f1f1f7;--text-muted:#9293a5;--accent:#8880ff;--accent-soft:#282541;--success:#78c7a3;--warning:#efad74;--danger:#f18498}
+/* Layout scales extend the existing semantic tokens; no alternate color palette. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--content-max:1440px;--header-min:72px;--settings-width:240px;--font-small:12px;--font-body:16px;--font-heading:24px;--radius-control:8px;--icon-nav:20px;--icon-small:16px;--icon-box:32px}

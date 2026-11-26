@@ -1,0 +1,23 @@
+import {ProjectSettingsService,AuditService,EPermissions} from '../src/app/projects/phase-e.services';
+import '@angular/compiler';
+import assert from 'node:assert/strict';
+import {createEnvironmentInjector,runInInjectionContext} from '@angular/core';
+import {ProjectContextService} from '../src/app/projects/project-context.service';
+import {ContractService,RequirementsService,PhasePermissions,ProjectSummaryService,TEAM} from '../src/app/projects/phase-c.services';
+const injector=createEnvironmentInjector([ProjectSettingsService,AuditService,EPermissions,ProjectContextService,ContractService,RequirementsService,PhasePermissions,ProjectSummaryService]);
+await runInInjectionContext(injector,async()=>{
+ const context=injector.get(ProjectContextService);context.load('erp-corporativo');
+ const requirements=injector.get(RequirementsService),contract=injector.get(ContractService),permissions=injector.get(PhasePermissions);
+ assert.equal(requirements.items().length,12);assert.equal(contract.available(),42);
+ const bug=requirements.items().find(r=>r.id==='REQ-2026-0148')!;assert.equal(bug.actual,6.5);assert.equal(bug.estimated,8);assert.equal(bug.channel,'Correo');assert.equal(bug.status,'En desarrollo');
+ requirements.setFilter('search','facturación');assert.deepEqual(requirements.filtered().map(r=>r.id),['REQ-2026-0148']);requirements.setFilter('channel','Portal');assert.equal(requirements.filtered().length,0);requirements.setFilter('channel','');requirements.setFilter('search','');
+ assert.match(requirements.transition(bug.id,'Conformidad')!,/siguiente estado/);assert.equal(requirements.items().find(r=>r.id===bug.id)?.status,'En desarrollo');
+ context.role.set('Cliente solicitante');assert.equal(permissions.manage(),false);assert.equal(permissions.amend(),false);assert.equal(permissions.internal(),false);assert.match(requirements.transition(bug.id,'En QA')!,/rol/);assert.equal(requirements.remove(bug.id),false);assert.equal(requirements.updateBatch([bug.id],{priority:'Baja'}),false);assert.throws(()=>contract.append({...contract.current(),hours:220,reason:'Intento sin permiso'}),/rol/);
+ context.role.set('Desarrollador');assert.equal(requirements.transition(bug.id,'En QA'),null);assert.equal(requirements.items().find(r=>r.id===bug.id)?.activities.at(-1)?.next,'En QA');
+ context.role.set('Gerente de servicio');const estimate=requirements.items().find(r=>r.status==='Estimado')!;assert.equal(requirements.requestApproval(estimate.id),true);assert.equal(requirements.items().find(r=>r.id===estimate.id)?.status,'Estimado');assert.equal(requirements.items().find(r=>r.id===estimate.id)?.approvalRequested,true);
+ const versions=contract.versions();const original=JSON.stringify(versions);contract.append({...contract.current(),hours:240,reason:'Capacidad adicional'});assert.equal(contract.current().version,3);assert.equal(contract.available(),82);assert.equal(contract.versions().length,3);assert.equal(JSON.stringify(versions),original);assert.throws(()=>contract.append({...contract.current(),hours:100,reason:'Inválido'}),/Revisa/);
+ const draft={title:'Prueba funcional',description:'Descripción',type:'Bug',priority:'Alta',channel:'API' as const,requester:'Cliente',impact:'Alto',urgency:'Alta',system:'ERP',environment:'QA',criteria:['Prueba aprobada'],evidence:[]};const created=requirements.create(draft);assert.equal(created.id,'REQ-2026-0153');assert.equal(created.channel,'API');assert.equal(created.status,'Recibido');assert.equal(requirements.updateBatch([created.id],{owner:TEAM[3],priority:'Baja'}),true);assert.equal(requirements.items()[0].owner.id,'3');
+ context.project.update(p=>p?{...p,id:'atlas'}:p);assert.equal(requirements.items().length,12);assert.equal(contract.current().version,2);context.project.update(p=>p?{...p,id:'erp-corporativo'}:p);assert.equal(requirements.items().length,13);assert.equal(contract.current().version,3);
+ requirements.error.set('Fallo simulado');await requirements.reload();assert.equal(requirements.error(),null);assert.equal(requirements.loading(),false);assert.equal(requirements.remove(created.id),true);assert.equal(requirements.items().length,12);
+ console.log('PASS: datos mock, filtros, permisos, transiciones, aprobación, adendas inmutables, creación, lote, aislamiento por proyecto y reintento.');
+});injector.destroy();

@@ -1,0 +1,12 @@
+import {AfterViewInit,Component,ElementRef,HostListener,input,output,signal,viewChild,computed} from '@angular/core';
+import {AppIcon} from '../../components';
+import {OverlayController} from '../overlay-controller';
+export interface ConfirmOptions {title:string;summary:string;confirmLabel?:string;requireName?:string;requireCheckbox?:string}
+@Component({selector:'app-confirm-dialog',standalone:true,imports:[AppIcon],template:`<div #backdrop class="ui-backdrop" (click)="finish(false)"><section #panel class="ui-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ui-confirm-title" aria-describedby="ui-confirm-summary" tabindex="-1" (click)="$event.stopPropagation()"><div class="ui-overlay-body ui-stack"><span class="ui-state-icon" data-tone="danger"><app-icon name="warning-octagon"/></span><h2 id="ui-confirm-title">{{options().title}}</h2><p id="ui-confirm-summary">{{options().summary}}</p>@if(options().requireName){<label class="ui-field">Escribe «{{options().requireName}}» para confirmar<input [value]="typed()" (input)="typed.set($any($event.target).value)" autocomplete="off"/></label>}@if(options().requireCheckbox){<label class="ui-inline"><input type="checkbox" [checked]="checked()" (change)="checked.set($any($event.target).checked)"/>{{options().requireCheckbox}}</label>}</div><div class="ui-overlay-footer"><button class="ui-button" cdkFocusInitial (click)="finish(false)">Cancelar</button><button class="ui-button ui-danger" [disabled]="!allowed()" (click)="finish(true)">{{options().confirmLabel??'Confirmar'}}</button></div></section></div>`})
+export class ConfirmDialog extends OverlayController implements AfterViewInit {
+ options=input.required<ConfirmOptions>();result=output<boolean>();typed=signal('');checked=signal(false);panel=viewChild.required<ElementRef<HTMLElement>>('panel');backdrop=viewChild.required<ElementRef<HTMLElement>>('backdrop');
+ allowed=computed(()=>(!this.options().requireName||this.typed()===this.options().requireName)&&(!this.options().requireCheckbox||this.checked()));
+ ngAfterViewInit(){this.enter(this.panel().nativeElement,this.backdrop().nativeElement);}
+ async finish(ok:boolean){if(this.closing||(ok&&!this.allowed()))return;await this.leave(this.panel().nativeElement,this.backdrop().nativeElement);this.result.emit(ok);}
+ @HostListener('document:keydown.escape',['$event']) escape(event:KeyboardEvent){event.stopImmediatePropagation();void this.finish(false);}
+}
